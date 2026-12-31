@@ -53,6 +53,7 @@ model User {
   google_id          String?         @unique
   otp                String?
   otp_expires        DateTime?
+  otp_sent_at        DateTime?
   is_verified        Boolean         @default(false)
   reset_otp          String?
   reset_otp_expires  DateTime?
