@@ -3,7 +3,10 @@ const router = express.Router();
 const passport = require('../lib/passport');
 const { googleCallback, exchangeGoogleMobileCode } = require('../controllers/oauth.controller');
 
-router.get('/google', passport.authenticate('google', { scope: ['profile', 'email'] }));
+router.get('/google', (req, res, next) => {
+    delete req.session.oauthClient;
+    next();
+}, passport.authenticate('google', { scope: ['profile', 'email'] }));
 router.get(
     '/google/mobile',
     (req, res, next) => {

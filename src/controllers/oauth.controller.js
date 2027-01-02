@@ -4,6 +4,9 @@ const prisma = require('../lib/prisma');
 const redis = require('../lib/redisClient');
 const { addToken } = require('../lib/activeTokens');
 
+// Fail at startup instead of signing tokens with a guessable secret.
+if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET is not set');
+
 const googleCallback = async (req, res) => {
     const clientUrl = process.env.CLIENT_URL;
     const isMobile = req.session?.oauthClient === 'mobile';
@@ -18,7 +21,7 @@ const googleCallback = async (req, res) => {
                 email: user.email,
                 is_admin: user.is_admin,
             },
-            process.env.JWT_SECRET || 'loanify-dev-secret',
+            process.env.JWT_SECRET,
             { expiresIn: '1d' }
         );
 
@@ -63,6 +66,8 @@ const googleCallback = async (req, res) => {
             `${clientUrl}/oauth/callback?token=${encodeURIComponent(token)}&redirect=${encodeURIComponent(redirectPath)}`
         );
     } catch (err) {
+        console.error('googleCallback failed:', err);
+
         if (isMobile) {
             delete req.session.oauthClient;
             return res.redirect(
@@ -73,6 +78,7 @@ const googleCallback = async (req, res) => {
         return res.redirect(`${clientUrl}/login?error=oauth_failed`);
     }
 };
+
 const exchangeGoogleMobileCode = async (req, res) => {
     res.set('Cache-Control', 'no-store');
 
@@ -102,7 +108,8 @@ const exchangeGoogleMobileCode = async (req, res) => {
         }
 
         return res.json(JSON.parse(result));
-    } catch {
+    } catch (err) {
+        console.error('exchangeGoogleMobileCode failed:', err);
         return res.status(500).json({ error: 'Could not complete sign-in' });
     }
 };
